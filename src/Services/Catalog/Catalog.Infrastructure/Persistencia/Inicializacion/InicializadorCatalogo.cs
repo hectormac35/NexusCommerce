@@ -5,8 +5,10 @@ namespace Catalog.Infrastructure.Persistencia.Inicializacion;
 
 public static class InicializadorCatalogo
 {
-    private static readonly string[] TallasRopa = ["XS", "S", "M", "L", "XL", "XXL"];
-    private static readonly string[] TallasCalzado = ["39", "40", "41", "42", "43", "44", "45", "46"];
+    private static readonly string[] TallasRopaHombre = ["S", "M", "L", "XL", "XXL"];
+    private static readonly string[] TallasRopaMujer = ["XS", "S", "M", "L", "XL"];
+    private static readonly string[] TallasCalzadoHombre = ["40", "41", "42", "43", "44", "45", "46"];
+    private static readonly string[] TallasCalzadoMujer = ["36", "37", "38", "39", "40", "41", "42"];
     private static readonly string[] TallaUnica = ["ÚNICA"];
 
     public static async Task InicializarAsync(
@@ -62,7 +64,8 @@ public static class InicializadorCatalogo
 
     /// <summary>
     /// Añade los productos de ejemplo que falten (por Id), así también llegan
-    /// a bases de datos que ya tenían el catálogo anterior.
+    /// a bases de datos que ya tenían el catálogo anterior. Los de la versión
+    /// anterior, que no tenían género, se convierten en su versión de hombre.
     /// </summary>
     private static async Task AgregarProductosDeEjemploAsync(
         CatalogoDbContext contexto,
@@ -73,67 +76,78 @@ public static class InicializadorCatalogo
 
         var existentes = await contexto.Productos
             .Where(producto => ids.Contains(producto.Id))
-            .Select(producto => producto.Id)
-            .ToListAsync(cancellationToken);
+            .ToDictionaryAsync(producto => producto.Id, cancellationToken);
 
-        var nuevos = productos
-            .Where(producto => !existentes.Contains(producto.Id))
-            .ToArray();
-
-        if (nuevos.Length == 0)
+        foreach (var semilla in productos)
         {
-            return;
-        }
+            if (!existentes.TryGetValue(semilla.Id, out var existente))
+            {
+                await contexto.Productos.AddAsync(semilla, cancellationToken);
+                continue;
+            }
 
-        await contexto.Productos.AddRangeAsync(nuevos, cancellationToken);
+            if (existente.Genero != semilla.Genero)
+            {
+                existente.ActualizarInformacion(
+                    semilla.Nombre,
+                    semilla.Descripcion,
+                    existente.Precio,
+                    existente.Categoria);
+                existente.CambiarSlug(semilla.Slug);
+                existente.CambiarImagenes(semilla.ImagenesUrl);
+                existente.CambiarTallas(semilla.Tallas);
+                existente.CambiarGenero(semilla.Genero);
+            }
+        }
 
         await contexto.SaveChangesAsync(cancellationToken);
     }
 
     // Las imágenes son rutas de la web de la tienda (carpeta public/imagenes/productos):
     // <slug>-1.jpg es la foto principal y <slug>-2.jpg la foto en uso.
+    // La ropa y el calzado tienen versión de hombre (Id n) y de mujer (Id 100 + n).
     private static Producto[] CrearProductosDeEjemplo() =>
     [
         // Chaquetas
-        Crear(1, "Chaqueta Aneto GORE-TEX Pro",
+        .. RopaPorGenero(1, "Chaqueta Aneto GORE-TEX Pro",
             "Chaqueta impermeable de tres capas para alpinismo invernal. Capucha compatible con casco, cremalleras de ventilación bajo los brazos y refuerzos en hombros para la mochila.",
-            389.00m, 18, "Chaquetas", TallasRopa, ["Grafito", "Naranja señal"]),
-        Crear(2, "Chaqueta Cierzo Softshell",
+            389.00m, 18, "Chaquetas", ["Grafito", "Naranja señal"]),
+        .. RopaPorGenero(2, "Chaqueta Cierzo Softshell",
             "Softshell cortavientos y transpirable para días fríos y secos. Tejido elástico en cuatro direcciones y tratamiento repelente al agua.",
-            169.00m, 25, "Chaquetas", TallasRopa, ["Negro", "Azul glaciar"]),
-        Crear(3, "Plumífero Monte Perdido 800",
+            169.00m, 25, "Chaquetas", ["Negro", "Azul glaciar"]),
+        .. RopaPorGenero(3, "Plumífero Monte Perdido 800",
             "Plumón de 800 cuin con certificado RDS, muy compresible. Pensado para reuniones, vivacs y paradas en alta montaña.",
-            299.00m, 14, "Chaquetas", TallasRopa, ["Grafito", "Hielo"]),
-        Crear(4, "Chaqueta Posets Híbrida",
+            299.00m, 14, "Chaquetas", ["Grafito", "Hielo"]),
+        .. RopaPorGenero(4, "Chaqueta Posets Híbrida",
             "Aislamiento sintético en el torso y laterales elásticos. Abriga en marcha sin acumular sudor: ideal para esquí de travesía.",
-            219.00m, 20, "Chaquetas", TallasRopa, ["Verde musgo", "Negro"]),
-        Crear(5, "Chaleco Collarada Térmico",
+            219.00m, 20, "Chaquetas", ["Verde musgo", "Negro"]),
+        .. RopaPorGenero(5, "Chaleco Collarada Térmico",
             "Chaleco ligero con relleno sintético que conserva el calor aunque se moje. Se guarda en su propio bolsillo.",
-            119.00m, 30, "Chaquetas", TallasRopa, ["Negro", "Naranja señal"]),
+            119.00m, 30, "Chaquetas", ["Negro", "Naranja señal"]),
 
         // Pantalones
-        Crear(6, "Pantalón Balaitús Alpine",
+        .. RopaPorGenero(6, "Pantalón Balaitús Alpine",
             "Pantalón de alpinismo con paneles de softshell, refuerzos anticortes en los tobillos y tirantes desmontables.",
-            249.00m, 16, "Pantalones", TallasRopa, ["Grafito", "Negro"]),
-        Crear(7, "Pantalón Ordesa Trekking",
+            249.00m, 16, "Pantalones", ["Grafito", "Negro"]),
+        .. RopaPorGenero(7, "Pantalón Ordesa Trekking",
             "Pantalón técnico de trekking, ligero y elástico, con bolsillos de cremallera y bajos ajustables.",
-            99.00m, 35, "Pantalones", TallasRopa, ["Verde musgo", "Grafito"]),
-        Crear(8, "Malla Añisclo Trail",
+            99.00m, 35, "Pantalones", ["Verde musgo", "Grafito"]),
+        .. RopaPorGenero(8, "Malla Añisclo Trail",
             "Malla de trail running con bolsillos a la cintura para geles y móvil. Tejido de secado rápido.",
-            69.00m, 40, "Pantalones", TallasRopa, ["Negro"]),
+            69.00m, 40, "Pantalones", ["Negro"]),
 
         // Calzado
-        Crear(9, "Bota Vignemale GTX",
+        .. CalzadoPorGenero(9, "Bota Vignemale GTX",
             "Bota de montaña de caña alta con membrana impermeable y suela Vibram. Admite crampones semiautomáticos.",
-            279.00m, 22, "Calzado", TallasCalzado, ["Grafito", "Naranja señal"]),
-        Crear(10, "Zapatilla Moncayo Trail",
+            279.00m, 22, ["Grafito", "Naranja señal"]),
+        .. CalzadoPorGenero(10, "Zapatilla Moncayo Trail",
             "Zapatilla de trail para terreno técnico, con placa protectora y suela de tacos de 5 mm para barro y piedra.",
-            149.00m, 30, "Calzado", TallasCalzado, ["Negro", "Azul glaciar"]),
-        Crear(11, "Bota Midi Ligera",
+            149.00m, 30, ["Negro", "Azul glaciar"]),
+        .. CalzadoPorGenero(11, "Bota Midi Ligera",
             "Bota de trekking ligera y transpirable para rutas de varios días por senderos bien marcados.",
-            179.00m, 24, "Calzado", TallasCalzado, ["Verde musgo", "Grafito"]),
+            179.00m, 24, ["Verde musgo", "Grafito"]),
 
-        // Mochilas
+        // Mochilas (unisex)
         Crear(12, "Mochila Aneto 45 L",
             "Mochila de alpinismo con portapiolets, anillas para crampones y espalda ajustable. Tapa desmontable.",
             199.00m, 15, "Mochilas", ["M", "L"], ["Grafito", "Naranja señal"]),
@@ -144,7 +158,7 @@ public static class InicializadorCatalogo
             "Chaleco de carrera de 12 litros con dos bidones flexibles de 500 ml y bolsillos frontales.",
             129.00m, 20, "Mochilas", ["S", "M", "L"], ["Negro"]),
 
-        // Acampada
+        // Acampada (unisex)
         Crear(15, "Tienda Peña Oroel 2P",
             "Tienda de dos plazas de cuatro estaciones, autoportante y con dos ábsides. Aguanta viento fuerte.",
             449.00m, 8, "Acampada", TallaUnica, ["Naranja señal"]),
@@ -155,7 +169,7 @@ public static class InicializadorCatalogo
             "Esterilla hinchable con aislamiento térmico (R-Value 4,5) para acampar en nieve. Incluye bolsa hinchadora.",
             139.00m, 18, "Acampada", TallaUnica, ["Azul glaciar"]),
 
-        // Accesorios
+        // Accesorios (unisex)
         Crear(18, "Bastones Carbono Posets",
             "Bastones plegables de carbono, 280 g por unidad, con empuñadura de corcho y rosetas de nieve.",
             129.00m, 26, "Accesorios", ["115 CM", "125 CM", "135 CM"], ["Negro"]),
@@ -167,6 +181,26 @@ public static class InicializadorCatalogo
             89.00m, 32, "Accesorios", ["S", "M", "L", "XL"], ["Negro"])
     ];
 
+    private static Producto[] RopaPorGenero(
+        int numero, string nombre, string descripcion, decimal precio, int stock,
+        string categoria, string[] colores) =>
+    [
+        Crear(numero, $"{nombre} Hombre", $"{descripcion} Patrón de hombre.",
+            precio, stock, categoria, TallasRopaHombre, colores, Generos.Hombre),
+        Crear(100 + numero, $"{nombre} Mujer", $"{descripcion} Patrón de mujer.",
+            precio, stock, categoria, TallasRopaMujer, colores, Generos.Mujer)
+    ];
+
+    private static Producto[] CalzadoPorGenero(
+        int numero, string nombre, string descripcion, decimal precio, int stock,
+        string[] colores) =>
+    [
+        Crear(numero, $"{nombre} Hombre", $"{descripcion} Horma de hombre.",
+            precio, stock, "Calzado", TallasCalzadoHombre, colores, Generos.Hombre),
+        Crear(100 + numero, $"{nombre} Mujer", $"{descripcion} Horma de mujer.",
+            precio, stock, "Calzado", TallasCalzadoMujer, colores, Generos.Mujer)
+    ];
+
     private static Producto Crear(
         int numero,
         string nombre,
@@ -175,7 +209,8 @@ public static class InicializadorCatalogo
         int stock,
         string categoria,
         string[] tallas,
-        string[] colores)
+        string[] colores,
+        string genero = Generos.Unisex)
     {
         var slug = GeneradorSlug.Generar(nombre);
 
@@ -189,6 +224,7 @@ public static class InicializadorCatalogo
             slug,
             [$"/imagenes/productos/{slug}-1.jpg", $"/imagenes/productos/{slug}-2.jpg"],
             tallas,
-            colores);
+            colores,
+            genero);
     }
 }

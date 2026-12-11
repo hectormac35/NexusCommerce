@@ -54,6 +54,19 @@ public sealed class BuscarProductosConsultaValidadorTests
         Assert.False(resultado.IsValid);
     }
 
+    [Theory]
+    [InlineData("Hombre", true)]
+    [InlineData("mujer", true)]
+    [InlineData("Unisex", true)]
+    [InlineData("niños", false)]
+    public void Validar_Genero(string genero, bool esValida)
+    {
+        var resultado = _validador.Validate(
+            new BuscarProductosConsulta(Genero: genero));
+
+        Assert.Equal(esValida, resultado.IsValid);
+    }
+
     [Fact]
     public void Validar_ConPrecioMaximoMenorQueMinimo_DebeFallar()
     {

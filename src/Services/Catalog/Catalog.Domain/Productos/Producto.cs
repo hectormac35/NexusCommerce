@@ -28,7 +28,8 @@ public sealed class Producto
         string? slug = null,
         IEnumerable<string>? imagenesUrl = null,
         IEnumerable<string>? tallas = null,
-        IEnumerable<string>? colores = null)
+        IEnumerable<string>? colores = null,
+        string? genero = null)
     {
         if (id == Guid.Empty)
         {
@@ -50,6 +51,7 @@ public sealed class Producto
         ImagenesUrl = NormalizarImagenes(imagenesUrl);
         Tallas = NormalizarTallas(tallas);
         Colores = NormalizarColores(colores);
+        Genero = ValidarGenero(genero);
 
         EstaActivo = true;
         FechaCreacionUtc = DateTime.UtcNow;
@@ -79,6 +81,9 @@ public sealed class Producto
     public IReadOnlyList<string> Tallas { get; private set; } = [];
 
     public IReadOnlyList<string> Colores { get; private set; } = [];
+
+    /// <summary>Hombre, Mujer o Unisex (por defecto).</summary>
+    public string Genero { get; private set; } = Generos.Unisex;
 
     public bool EstaActivo { get; private set; }
 
@@ -133,6 +138,12 @@ public sealed class Producto
     public void CambiarColores(IEnumerable<string> colores)
     {
         Colores = NormalizarColores(colores);
+        MarcarComoActualizado();
+    }
+
+    public void CambiarGenero(string genero)
+    {
+        Genero = ValidarGenero(genero);
         MarcarComoActualizado();
     }
 
@@ -254,6 +265,18 @@ public sealed class Producto
         }
 
         Categoria = categoria;
+    }
+
+    private static string ValidarGenero(string? genero)
+    {
+        if (string.IsNullOrWhiteSpace(genero))
+        {
+            return Generos.Unisex;
+        }
+
+        return Generos.Normalizar(genero)
+            ?? throw new ExcepcionDominio(
+                $"El género debe ser {string.Join(", ", Generos.Todos)}.");
     }
 
     private static string ValidarSlug(string slug)

@@ -38,6 +38,7 @@ public sealed class ActualizarProductoComandoValidador
             comando => comando.Slug,
             comando => comando.ImagenesUrl,
             comando => comando.Tallas,
-            comando => comando.Colores);
+            comando => comando.Colores,
+            comando => comando.Genero);
     }
 }

@@ -59,6 +59,13 @@ internal sealed class ProductoConfiguracion
             .HasColumnName("colores")
             .IsRequired();
 
+        // Los productos anteriores a esta columna quedan como Unisex.
+        builder.Property(producto => producto.Genero)
+            .HasColumnName("genero")
+            .HasMaxLength(10)
+            .HasDefaultValue(Generos.Unisex)
+            .IsRequired();
+
         builder.Property(producto => producto.EstaActivo)
             .HasColumnName("esta_activo")
             .IsRequired();
@@ -75,6 +82,8 @@ internal sealed class ProductoConfiguracion
         builder.HasIndex(producto => producto.Nombre);
 
         builder.HasIndex(producto => producto.Categoria);
+
+        builder.HasIndex(producto => producto.Genero);
 
         // Único solo entre los que ya tienen slug: los productos anteriores a esta
         // migración llegan con slug vacío y el inicializador se lo asigna al arrancar.

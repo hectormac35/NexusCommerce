@@ -200,6 +200,30 @@ public sealed class ProductoTests
     }
 
     [Fact]
+    public void CrearProducto_SinGenero_DebeSerUnisex()
+    {
+        Assert.Equal(Generos.Unisex, CrearProducto().Genero);
+    }
+
+    [Fact]
+    public void CambiarGenero_DebeNormalizarElValor()
+    {
+        var producto = CrearProducto();
+
+        producto.CambiarGenero("mujer");
+
+        Assert.Equal(Generos.Mujer, producto.Genero);
+    }
+
+    [Fact]
+    public void CambiarGenero_ConValorDesconocido_DebeLanzarExcepcionDominio()
+    {
+        var producto = CrearProducto();
+
+        Assert.Throws<ExcepcionDominio>(() => producto.CambiarGenero("niños"));
+    }
+
+    [Fact]
     public void CambiarSlug_ConSlugValido_DebeActualizarFecha()
     {
         var producto = CrearProducto();

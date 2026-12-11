@@ -26,9 +26,9 @@ public sealed class ObtenerFiltrosCatalogoConsultaHandlerTests
             .ObtenerDatosFiltrosAsync(Arg.Any<CancellationToken>())
             .Returns(new DatosFiltroProducto[]
             {
-                new("Chaquetas", 389m, ["M", "L"], ["Grafito"]),
-                new("Chaquetas", 169m, ["S", "M"], ["Negro", "grafito"]),
-                new("Calzado", 279m, ["42", "41"], ["Naranja señal"])
+                new("Chaquetas", "Hombre", 389m, ["M", "L"], ["Grafito"]),
+                new("Chaquetas", "Mujer", 169m, ["S", "M"], ["Negro", "grafito"]),
+                new("Calzado", "Unisex", 279m, ["42", "41"], ["Naranja señal"])
             });
 
         var handler = new ObtenerFiltrosCatalogoConsultaHandler(consulta);
@@ -43,6 +43,9 @@ public sealed class ObtenerFiltrosCatalogoConsultaHandlerTests
         Assert.Equal(new[] { "S", "M", "L", "41", "42" }, filtros.Tallas);
         Assert.Equal(3, filtros.Colores.Count);
         Assert.Equal(169m, filtros.PrecioMinimo);
+        // Cada sección cuenta sus productos más los unisex.
+        Assert.Equal(2, filtros.Generos.Single(genero => genero.Nombre == "Hombre").TotalProductos);
+        Assert.Equal(2, filtros.Generos.Single(genero => genero.Nombre == "Mujer").TotalProductos);
         Assert.Equal(389m, filtros.PrecioMaximo);
     }
 

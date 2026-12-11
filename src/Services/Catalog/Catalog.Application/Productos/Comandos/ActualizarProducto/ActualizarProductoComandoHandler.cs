@@ -84,6 +84,11 @@ internal sealed class ActualizarProductoComandoHandler
             producto.CambiarColores(request.Colores);
         }
 
+        if (request.Genero is not null)
+        {
+            producto.CambiarGenero(request.Genero);
+        }
+
         await _repositorio.GuardarCambiosAsync(
             cancellationToken);
 

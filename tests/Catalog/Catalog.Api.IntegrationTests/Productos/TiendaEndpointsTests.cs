@@ -73,7 +73,8 @@ public sealed class TiendaEndpointsTests
             .Select(producto => producto.GetProperty("nombre").GetString())
             .ToArray();
 
-        Assert.Contains("Chaqueta Aneto GORE-TEX Pro", nombres);
+        Assert.Contains("Chaqueta Aneto GORE-TEX Pro Hombre", nombres);
+        Assert.Contains("Chaqueta Aneto GORE-TEX Pro Mujer", nombres);
         Assert.Contains("Mochila Aneto 45 L", nombres);
     }
 
@@ -105,13 +106,40 @@ public sealed class TiendaEndpointsTests
     public async Task ObtenerPorSlug_ConProductoDeEjemplo_DebeDevolverFicha()
     {
         using var contenido = await ObtenerJsonAsync(
-            "/api/catalogo/productos/slug/bota-vignemale-gtx");
+            "/api/catalogo/productos/slug/bota-vignemale-gtx-mujer");
 
         var raiz = contenido.RootElement;
 
-        Assert.Equal("Bota Vignemale GTX", raiz.GetProperty("nombre").GetString());
-        Assert.Equal("bota-vignemale-gtx", raiz.GetProperty("slug").GetString());
+        Assert.Equal("Bota Vignemale GTX Mujer", raiz.GetProperty("nombre").GetString());
+        Assert.Equal("bota-vignemale-gtx-mujer", raiz.GetProperty("slug").GetString());
+        Assert.Equal("Mujer", raiz.GetProperty("genero").GetString());
         Assert.Equal(2, raiz.GetProperty("imagenesUrl").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Buscar_PorGeneroMujer_DebeIncluirMujerYUnisex()
+    {
+        using var contenido = await ObtenerJsonAsync(
+            "/api/catalogo/productos/buscar?genero=mujer&tamanoPagina=48");
+
+        var generos = contenido.RootElement
+            .GetProperty("elementos")
+            .EnumerateArray()
+            .Select(producto => producto.GetProperty("genero").GetString())
+            .ToArray();
+
+        Assert.Contains("Mujer", generos);
+        Assert.Contains("Unisex", generos);
+        Assert.DoesNotContain("Hombre", generos);
+    }
+
+    [Fact]
+    public async Task Buscar_ConGeneroInvalido_DebeDevolverBadRequest()
+    {
+        var respuesta = await _cliente.GetAsync(
+            "/api/catalogo/productos/buscar?genero=ninos");
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 
     [Fact]
@@ -139,7 +167,8 @@ public sealed class TiendaEndpointsTests
             slug,
             imagenesUrl = new[] { $"/imagenes/productos/{slug}-1.jpg" },
             tallas = new[] { "única" },
-            colores = new[] { "Grafito" }
+            colores = new[] { "Grafito" },
+            genero = "mujer"
         };
 
         var respuestaCreacion = await _cliente.PostAsJsonAsync(
@@ -155,6 +184,12 @@ public sealed class TiendaEndpointsTests
             "ÚNICA",
             contenido.RootElement
                 .GetProperty("tallas")[0]
+                .GetString());
+
+        Assert.Equal(
+            "Mujer",
+            contenido.RootElement
+                .GetProperty("genero")
                 .GetString());
     }
 
@@ -177,6 +212,13 @@ public sealed class TiendaEndpointsTests
             .EnumerateArray()
             .Select(talla => talla.GetString()));
         Assert.True(raiz.GetProperty("precioMinimo").GetDecimal() > 0);
+
+        var generos = raiz.GetProperty("generos")
+            .EnumerateArray()
+            .Select(genero => genero.GetProperty("nombre").GetString())
+            .ToArray();
+
+        Assert.Equal(new[] { "Hombre", "Mujer" }, generos);
     }
 
     private async Task<JsonDocument> ObtenerJsonAsync(string ruta)

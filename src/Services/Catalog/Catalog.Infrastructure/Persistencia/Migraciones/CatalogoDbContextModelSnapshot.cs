@@ -57,6 +57,14 @@ namespace Catalog.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_creacion_utc");
 
+                    b.Property<string>("Genero")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Unisex")
+                        .HasColumnName("genero");
+
                     b.PrimitiveCollection<string[]>("ImagenesUrl")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -93,6 +101,8 @@ namespace Catalog.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("Categoria");
 
                     b.HasIndex("EstaActivo");
+
+                    b.HasIndex("Genero");
 
                     b.HasIndex("Nombre");
 

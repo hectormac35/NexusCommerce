@@ -69,6 +69,7 @@ public sealed class ProductosController : ControllerBase
         [FromQuery] string? categoria,
         [FromQuery] string? talla,
         [FromQuery] string? color,
+        [FromQuery] string? genero,
         [FromQuery] decimal? precioMin,
         [FromQuery] decimal? precioMax,
         [FromQuery] bool conStock = false,
@@ -83,6 +84,7 @@ public sealed class ProductosController : ControllerBase
                 categoria,
                 talla,
                 color,
+                genero,
                 precioMin,
                 precioMax,
                 conStock,
@@ -142,7 +144,8 @@ public sealed class ProductosController : ControllerBase
             solicitud.Slug,
             solicitud.ImagenesUrl,
             solicitud.Tallas,
-            solicitud.Colores);
+            solicitud.Colores,
+            solicitud.Genero);
 
         var resultado = await _sender.Send(
             comando,
@@ -199,7 +202,8 @@ public sealed class ProductosController : ControllerBase
             solicitud.Slug,
             solicitud.ImagenesUrl,
             solicitud.Tallas,
-            solicitud.Colores);
+            solicitud.Colores,
+            solicitud.Genero);
 
         var resultado = await _sender.Send(
             comando,

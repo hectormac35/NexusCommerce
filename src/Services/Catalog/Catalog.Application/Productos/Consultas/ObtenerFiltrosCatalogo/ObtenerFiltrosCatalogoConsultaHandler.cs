@@ -32,6 +32,14 @@ internal sealed class ObtenerFiltrosCatalogoConsultaHandler
             .OrderBy(categoria => categoria.Nombre, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
 
+        // Igual que en la búsqueda: la sección de hombre o de mujer cuenta también lo Unisex.
+        var generos = new[] { Catalog.Domain.Productos.Generos.Hombre, Catalog.Domain.Productos.Generos.Mujer }
+            .Select(genero => new CategoriaFiltroDto(
+                genero,
+                datos.Count(dato => dato.Genero == genero || dato.Genero == Catalog.Domain.Productos.Generos.Unisex)))
+            .Where(genero => datos.Any(dato => dato.Genero == genero.Nombre))
+            .ToArray();
+
         var tallas = OrdenarTallas(
             datos.SelectMany(dato => dato.Tallas).Distinct(StringComparer.Ordinal));
 
@@ -43,6 +51,7 @@ internal sealed class ObtenerFiltrosCatalogoConsultaHandler
 
         return new FiltrosCatalogoDto(
             categorias,
+            generos,
             tallas,
             colores,
             datos.Count == 0 ? null : datos.Min(dato => dato.Precio),

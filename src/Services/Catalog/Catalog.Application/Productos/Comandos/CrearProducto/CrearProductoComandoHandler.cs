@@ -61,7 +61,8 @@ internal sealed class CrearProductoComandoHandler
             slug,
             request.ImagenesUrl,
             request.Tallas,
-            request.Colores);
+            request.Colores,
+            request.Genero);
 
         var evento = new ProductoCreadoEvento(
             Guid.NewGuid(),
