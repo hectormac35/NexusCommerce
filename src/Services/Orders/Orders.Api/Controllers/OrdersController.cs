@@ -49,7 +49,8 @@ public sealed class OrdersController : ControllerBase
         // El cliente del pedido es siempre quien hace la petición.
         var command = new CreateOrderCommand(
             clienteId,
-            request.Lineas ?? []);
+            request.Lineas ?? [],
+            request.DireccionEnvio);
 
         var validationResult = await _validator.ValidateAsync(
             command,
@@ -214,7 +215,8 @@ public sealed class OrdersController : ControllerBase
 }
 
 public sealed record CreateOrderRequest(
-    IReadOnlyCollection<CreateOrderItemRequest>? Lineas);
+    IReadOnlyCollection<CreateOrderItemRequest>? Lineas,
+    DireccionEnvioRequest? DireccionEnvio = null);
 
 public sealed record ChangeOrderStatusRequest(
     string NuevoEstado);

@@ -152,6 +152,104 @@ public sealed class PedidoTests
         Assert.Throws<ExcepcionDominio>(accion);
     }
 
+    [Fact]
+    public void AgregarMismoProducto_EnOtraTalla_CreaOtraLinea()
+    {
+        Pedido pedido = Pedido.Crear(Guid.NewGuid());
+        Guid productoId = Guid.NewGuid();
+
+        pedido.AgregarLinea(productoId, "Chaqueta Aneto", 189m, 1, "M", "Rojo");
+        pedido.AgregarLinea(productoId, "Chaqueta Aneto", 189m, 1, "L", "Rojo");
+        pedido.AgregarLinea(productoId, "Chaqueta Aneto", 189m, 2, " M ", "Rojo");
+
+        Assert.Equal(2, pedido.Lineas.Count);
+        LineaPedido tallaM = Assert.Single(pedido.Lineas, linea => linea.Talla == "M");
+        Assert.Equal(3, tallaM.Cantidad);
+        Assert.Equal("Rojo", tallaM.Color);
+        Assert.Equal(756m, pedido.Total);
+    }
+
+    [Fact]
+    public void AgregarLinea_ConTallaYColorVacios_LosGuardaComoNull()
+    {
+        Pedido pedido = Pedido.Crear(Guid.NewGuid());
+
+        pedido.AgregarLinea(Guid.NewGuid(), "Bastones", 129m, 1, " ", "");
+
+        LineaPedido linea = Assert.Single(pedido.Lineas);
+        Assert.Null(linea.Talla);
+        Assert.Null(linea.Color);
+    }
+
+    [Fact]
+    public void EliminarLinea_SoloQuitaLaVarianteIndicada()
+    {
+        Pedido pedido = Pedido.Crear(Guid.NewGuid());
+        Guid productoId = Guid.NewGuid();
+        pedido.AgregarLinea(productoId, "Chaqueta Aneto", 189m, 1, "M");
+        pedido.AgregarLinea(productoId, "Chaqueta Aneto", 189m, 1, "L");
+
+        pedido.EliminarLinea(productoId, "M");
+
+        LineaPedido restante = Assert.Single(pedido.Lineas);
+        Assert.Equal("L", restante.Talla);
+    }
+
+    [Fact]
+    public void EstablecerDireccionEnvio_GuardaLosDatosLimpios()
+    {
+        Pedido pedido = CrearPedidoConProducto();
+
+        pedido.EstablecerDireccionEnvio(CrearDireccion(nombre: "  Héctor "));
+
+        Assert.NotNull(pedido.DireccionEnvio);
+        Assert.Equal("Héctor", pedido.DireccionEnvio.Nombre);
+        Assert.Equal("50001", pedido.DireccionEnvio.CodigoPostal);
+    }
+
+    [Fact]
+    public void EstablecerDireccionEnvio_DespuesDeConfirmar_LanzaExcepcion()
+    {
+        Pedido pedido = CrearPedidoConProducto();
+        pedido.Confirmar();
+
+        Action accion = () => pedido.EstablecerDireccionEnvio(CrearDireccion());
+
+        Assert.Throws<ExcepcionDominio>(accion);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void CrearDireccion_SinNombre_LanzaExcepcion(string nombre)
+    {
+        Action accion = () => CrearDireccion(nombre: nombre);
+
+        Assert.Throws<ExcepcionDominio>(accion);
+    }
+
+    [Fact]
+    public void CrearDireccion_DemasiadoLarga_LanzaExcepcion()
+    {
+        Action accion = () => CrearDireccion(direccion: new string('a', DireccionEnvio.MaximoDireccion + 1));
+
+        Assert.Throws<ExcepcionDominio>(accion);
+    }
+
+    private static DireccionEnvio CrearDireccion(
+        string nombre = "Héctor",
+        string direccion = "Calle Mayor 1")
+    {
+        return DireccionEnvio.Crear(
+            nombre,
+            "Macarrilla",
+            direccion,
+            "50001",
+            "Zaragoza",
+            "Zaragoza",
+            "600000000");
+    }
+
     private static Pedido CrearPedidoConProducto()
     {
         Pedido pedido = Pedido.Crear(Guid.NewGuid());

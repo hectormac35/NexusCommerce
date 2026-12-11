@@ -4,6 +4,9 @@ namespace Orders.Domain.Pedidos;
 
 public sealed class LineaPedido
 {
+    public const int MaximoTalla = 20;
+    public const int MaximoColor = 40;
+
     private LineaPedido()
     {
     }
@@ -12,7 +15,9 @@ public sealed class LineaPedido
         Guid productoId,
         string nombreProducto,
         decimal precioUnitario,
-        int cantidad)
+        int cantidad,
+        string? talla = null,
+        string? color = null)
     {
         if (productoId == Guid.Empty)
         {
@@ -43,6 +48,8 @@ public sealed class LineaPedido
         NombreProducto = nombreProducto.Trim();
         PrecioUnitario = precioUnitario;
         Cantidad = cantidad;
+        Talla = Normalizar(talla, "talla", MaximoTalla);
+        Color = Normalizar(color, "color", MaximoColor);
     }
 
     public Guid Id { get; private set; }
@@ -57,6 +64,12 @@ public sealed class LineaPedido
 
     public int Cantidad { get; private set; }
 
+    /// <summary>Talla elegida, si el producto tiene tallas.</summary>
+    public string? Talla { get; private set; }
+
+    /// <summary>Color elegido, si el producto tiene varios colores.</summary>
+    public string? Color { get; private set; }
+
     public decimal Subtotal => PrecioUnitario * Cantidad;
 
     internal void IncrementarCantidad(int cantidad)
@@ -68,5 +81,40 @@ public sealed class LineaPedido
         }
 
         Cantidad += cantidad;
+    }
+
+    /// <summary>
+    /// Talla y color vacíos se guardan como null y se comparan sin espacios,
+    /// para que «M» y « M » sean la misma variante.
+    /// </summary>
+    internal static string? Normalizar(
+        string? valor,
+        string campo,
+        int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return null;
+        }
+
+        string limpio = valor.Trim();
+
+        if (limpio.Length > maximo)
+        {
+            throw new ExcepcionDominio(
+                $"El campo {campo} no puede superar los {maximo} caracteres.");
+        }
+
+        return limpio;
+    }
+
+    internal bool EsVariante(
+        Guid productoId,
+        string? talla,
+        string? color)
+    {
+        return ProductoId == productoId
+            && string.Equals(Talla, talla, StringComparison.Ordinal)
+            && string.Equals(Color, color, StringComparison.Ordinal);
     }
 }

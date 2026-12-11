@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   CalendarDays,
   CircleDollarSign,
+  MapPin,
   Package,
   ReceiptText,
   UserRound,
@@ -395,13 +396,23 @@ export function OrderDetailPage() {
             <tbody>
               {order.lineas.map((line) => (
                 <tr
-                  key={line.productoId}
+                  key={`${line.productoId}-${line.talla ?? ''}-${line.color ?? ''}`}
                   className="border-t border-slate-800"
                 >
                   <td className="px-6 py-5">
                     <p className="font-semibold text-white">
                       {line.nombreProducto}
                     </p>
+                    {(line.talla || line.color) && (
+                      <p className="mt-1 text-sm text-slate-400">
+                        {[
+                          line.talla && `Talla ${line.talla}`,
+                          line.color,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    )}
                     <p
                       title={line.productoId}
                       className="mt-1 font-mono text-xs text-slate-500"
@@ -441,6 +452,32 @@ export function OrderDetailPage() {
             </tfoot>
           </table>
         </div>
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+        <div className="flex items-center gap-3">
+          <MapPin size={20} className="text-blue-400" />
+          <h2 className="font-semibold text-white">Dirección de envío</h2>
+        </div>
+
+        {order.direccionEnvio ? (
+          <address className="mt-4 text-sm not-italic leading-6 text-slate-300">
+            <span className="font-semibold text-white">
+              {order.direccionEnvio.nombre} {order.direccionEnvio.apellidos}
+            </span>
+            <br />
+            {order.direccionEnvio.direccion}
+            <br />
+            {order.direccionEnvio.codigoPostal} {order.direccionEnvio.ciudad} (
+            {order.direccionEnvio.provincia})
+            <br />
+            Tel. {order.direccionEnvio.telefono}
+          </address>
+        ) : (
+          <p className="mt-4 text-sm text-slate-500">
+            Este pedido se creó sin dirección de envío.
+          </p>
+        )}
       </div>
     </section>
   )

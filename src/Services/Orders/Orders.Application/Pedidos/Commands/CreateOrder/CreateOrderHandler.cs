@@ -28,17 +28,29 @@ public sealed class CreateOrderHandler
         CreateOrderCommand request,
         CancellationToken cancellationToken)
     {
-        // Si el mismo producto viene en varias líneas, se suman las unidades.
+        // Si la misma variante (producto, talla y color) viene en varias líneas, se suman las unidades.
         var lineasAgrupadas = request.Lineas
-            .GroupBy(linea => linea.ProductoId)
-            .Select(grupo => (ProductoId: grupo.Key, Cantidad: grupo.Sum(l => l.Cantidad)));
+            .GroupBy(linea => (
+                linea.ProductoId,
+                Talla: Limpiar(linea.Talla),
+                Color: Limpiar(linea.Color)))
+            .Select(grupo => (
+                grupo.Key.ProductoId,
+                grupo.Key.Talla,
+                grupo.Key.Color,
+                Cantidad: grupo.Sum(l => l.Cantidad)))
+            .ToList();
 
         try
         {
             Pedido pedido = Pedido.Crear(request.ClienteId);
 
-            foreach (var (productoId, cantidad) in lineasAgrupadas)
+            // El stock es del producto entero, no de cada talla: se comprueba con la suma.
+            foreach (var productoPedido in lineasAgrupadas.GroupBy(linea => linea.ProductoId))
             {
+                Guid productoId = productoPedido.Key;
+                int unidades = productoPedido.Sum(linea => linea.Cantidad);
+
                 ProductoCatalogo? producto = await _catalogo.ObtenerAsync(
                     productoId,
                     cancellationToken);
@@ -55,18 +67,35 @@ public sealed class CreateOrderHandler
                         $"El producto '{producto.Nombre}' no está disponible.");
                 }
 
-                if (producto.Stock < cantidad)
+                if (producto.Stock < unidades)
                 {
                     return Result<CreateOrderResponse>.Fail(
                         $"No hay stock suficiente de '{producto.Nombre}' (quedan {producto.Stock}).");
                 }
 
                 // Nombre y precio vienen del catálogo: el cliente no puede fijarlos.
-                pedido.AgregarLinea(
-                    producto.Id,
-                    producto.Nombre,
-                    producto.Precio,
-                    cantidad);
+                foreach (var linea in productoPedido)
+                {
+                    pedido.AgregarLinea(
+                        producto.Id,
+                        producto.Nombre,
+                        producto.Precio,
+                        linea.Cantidad,
+                        linea.Talla,
+                        linea.Color);
+                }
+            }
+
+            if (request.DireccionEnvio is { } direccion)
+            {
+                pedido.EstablecerDireccionEnvio(DireccionEnvio.Crear(
+                    direccion.Nombre,
+                    direccion.Apellidos,
+                    direccion.Direccion,
+                    direccion.CodigoPostal,
+                    direccion.Ciudad,
+                    direccion.Provincia,
+                    direccion.Telefono));
             }
 
             await _pedidoRepository.AgregarAsync(
@@ -90,5 +119,12 @@ public sealed class CreateOrderHandler
             return Result<CreateOrderResponse>.Fail(
                 "El catálogo no está disponible en este momento. Inténtalo de nuevo.");
         }
+    }
+
+    private static string? Limpiar(string? valor)
+    {
+        return string.IsNullOrWhiteSpace(valor)
+            ? null
+            : valor.Trim();
     }
 }

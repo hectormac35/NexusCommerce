@@ -36,6 +36,9 @@ public sealed class Pedido
 
     public DateTime? FechaCancelacionUtc { get; private set; }
 
+    /// <summary>Null en los pedidos creados antes de guardar la dirección.</summary>
+    public DireccionEnvio? DireccionEnvio { get; private set; }
+
     public IReadOnlyCollection<LineaPedido> Lineas => _lineas.AsReadOnly();
 
     public decimal Total => _lineas.Sum(linea => linea.Subtotal);
@@ -49,12 +52,18 @@ public sealed class Pedido
         Guid productoId,
         string nombreProducto,
         decimal precioUnitario,
-        int cantidad)
+        int cantidad,
+        string? talla = null,
+        string? color = null)
     {
         VerificarQuePuedeModificarse();
 
+        string? tallaNormalizada = LineaPedido.Normalizar(talla, "talla", LineaPedido.MaximoTalla);
+        string? colorNormalizado = LineaPedido.Normalizar(color, "color", LineaPedido.MaximoColor);
+
+        // El mismo producto en otra talla o color es otra línea.
         LineaPedido? lineaExistente = _lineas.FirstOrDefault(
-            linea => linea.ProductoId == productoId);
+            linea => linea.EsVariante(productoId, tallaNormalizada, colorNormalizado));
 
         if (lineaExistente is not null)
         {
@@ -73,18 +82,26 @@ public sealed class Pedido
             productoId,
             nombreProducto,
             precioUnitario,
-            cantidad);
+            cantidad,
+            tallaNormalizada,
+            colorNormalizado);
 
         _lineas.Add(linea);
         MarcarComoActualizado();
     }
 
-    public void EliminarLinea(Guid productoId)
+    public void EliminarLinea(
+        Guid productoId,
+        string? talla = null,
+        string? color = null)
     {
         VerificarQuePuedeModificarse();
 
+        string? tallaNormalizada = LineaPedido.Normalizar(talla, "talla", LineaPedido.MaximoTalla);
+        string? colorNormalizado = LineaPedido.Normalizar(color, "color", LineaPedido.MaximoColor);
+
         LineaPedido? linea = _lineas.FirstOrDefault(
-            elemento => elemento.ProductoId == productoId);
+            elemento => elemento.EsVariante(productoId, tallaNormalizada, colorNormalizado));
 
         if (linea is null)
         {
@@ -93,6 +110,15 @@ public sealed class Pedido
         }
 
         _lineas.Remove(linea);
+        MarcarComoActualizado();
+    }
+
+    public void EstablecerDireccionEnvio(DireccionEnvio direccion)
+    {
+        ArgumentNullException.ThrowIfNull(direccion);
+        VerificarQuePuedeModificarse();
+
+        DireccionEnvio = direccion;
         MarcarComoActualizado();
     }
 

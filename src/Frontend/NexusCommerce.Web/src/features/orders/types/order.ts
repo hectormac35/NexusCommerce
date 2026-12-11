@@ -12,8 +12,21 @@ export interface OrderLine {
   precioUnitario: number
   cantidad: number
   subtotal: number
+  talla?: string | null
+  color?: string | null
+}
+
+export interface ShippingAddress {
+  nombre: string
+  apellidos: string
+  direccion: string
+  codigoPostal: string
+  ciudad: string
+  provincia: string
+  telefono: string
 }
 
 export interface OrderDetail extends Order {
   lineas: OrderLine[]
+  direccionEnvio?: ShippingAddress | null
 }

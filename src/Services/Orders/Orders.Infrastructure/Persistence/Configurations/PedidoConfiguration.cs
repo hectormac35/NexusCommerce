@@ -39,6 +39,55 @@ internal sealed class PedidoConfiguration
 
         builder.Ignore(pedido => pedido.Total);
 
+        // La dirección va en su propia tabla 1:1: los pedidos antiguos simplemente no tienen fila.
+        builder.OwnsOne(pedido => pedido.DireccionEnvio, direccion =>
+        {
+            direccion.ToTable("direcciones_envio");
+
+            direccion.WithOwner()
+                .HasForeignKey("PedidoId");
+
+            direccion.Property<Guid>("PedidoId")
+                .HasColumnName("pedido_id");
+
+            direccion.HasKey("PedidoId");
+
+            direccion.Property(d => d.Nombre)
+                .HasColumnName("nombre")
+                .HasMaxLength(DireccionEnvio.MaximoNombre)
+                .IsRequired();
+
+            direccion.Property(d => d.Apellidos)
+                .HasColumnName("apellidos")
+                .HasMaxLength(DireccionEnvio.MaximoApellidos)
+                .IsRequired();
+
+            direccion.Property(d => d.Direccion)
+                .HasColumnName("direccion")
+                .HasMaxLength(DireccionEnvio.MaximoDireccion)
+                .IsRequired();
+
+            direccion.Property(d => d.CodigoPostal)
+                .HasColumnName("codigo_postal")
+                .HasMaxLength(DireccionEnvio.MaximoCodigoPostal)
+                .IsRequired();
+
+            direccion.Property(d => d.Ciudad)
+                .HasColumnName("ciudad")
+                .HasMaxLength(DireccionEnvio.MaximoCiudad)
+                .IsRequired();
+
+            direccion.Property(d => d.Provincia)
+                .HasColumnName("provincia")
+                .HasMaxLength(DireccionEnvio.MaximoProvincia)
+                .IsRequired();
+
+            direccion.Property(d => d.Telefono)
+                .HasColumnName("telefono")
+                .HasMaxLength(DireccionEnvio.MaximoTelefono)
+                .IsRequired();
+        });
+
         builder.HasMany(pedido => pedido.Lineas)
             .WithOne()
             .HasForeignKey(linea => linea.PedidoId)

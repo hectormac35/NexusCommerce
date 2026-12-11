@@ -38,6 +38,7 @@ Cada microservicio sigue **Clean Architecture** (Domain → Application → Infr
 | Regla | Cómo se aplica |
 |---|---|
 | Hay que iniciar sesión | `[Authorize]` en todo `Orders.Api`, con el mismo JWT que emite Identity |
+| El navegador solo elige | Producto, talla, color, unidades y dirección de envío. Nombre y precio salen del catálogo; el stock se comprueba con la suma de todas las tallas |
 | Nadie compra en nombre de otro | El cliente del pedido sale del token, no del cuerpo de la petición |
 | El precio no lo decide el navegador | Nombre, precio, stock y estado del producto se leen de `Catalog.Api` |
 | Cada uno ve lo suyo | Un cliente solo lista y abre sus pedidos. Un pedido ajeno responde `404` |
@@ -128,8 +129,9 @@ NexusCommerce es la API real de la tienda [Moncayo Outdoor](https://moncayo-outd
 | `Catalog.Application.UnitTests` | Comandos de crear, actualizar y desactivar, con sus validadores |
 | `Catalog.Api.IntegrationTests` | Endpoints reales contra PostgreSQL y JWT de prueba |
 | `Identity.Domain.UnitTests` | Usuarios, credenciales y refresh tokens |
-| `Orders.Domain.UnitTests` | Ciclo de vida del pedido |
-| `Orders.Application.UnitTests` | Precio desde el catálogo, stock, productos inactivos, catálogo caído, validación |
+| `Orders.Domain.UnitTests` | Ciclo de vida del pedido, tallas y colores como líneas separadas, dirección de envío |
+| `Orders.Application.UnitTests` | Precio desde el catálogo, stock (sumando todas las tallas), productos inactivos, catálogo caído, validación de líneas y dirección |
+| `Orders.Infrastructure.UnitTests` | Que el modelo de EF no tenga cambios sin migración (el servicio migra al arrancar) |
 | Panel (Vitest) | Rutas protegidas, registro (validación + inicio de sesión automático) y que el pedido no envíe cliente ni precio |
 
 ```bash

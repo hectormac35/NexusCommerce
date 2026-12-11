@@ -37,13 +37,27 @@ public sealed class GetOrderByIdHandler
             Estado = pedido.Estado.ToString(),
             Total = pedido.Total,
             FechaCreacionUtc = pedido.FechaCreacionUtc,
+            DireccionEnvio = pedido.DireccionEnvio is { } direccion
+                ? new GetOrderByIdResponse.GetOrderAddressResponse
+                {
+                    Nombre = direccion.Nombre,
+                    Apellidos = direccion.Apellidos,
+                    Direccion = direccion.Direccion,
+                    CodigoPostal = direccion.CodigoPostal,
+                    Ciudad = direccion.Ciudad,
+                    Provincia = direccion.Provincia,
+                    Telefono = direccion.Telefono
+                }
+                : null,
             Lineas = pedido.Lineas
                 .Select(l => new GetOrderByIdResponse.GetOrderLineResponse
                 {
                     ProductoId = l.ProductoId,
                     NombreProducto = l.NombreProducto,
                     PrecioUnitario = l.PrecioUnitario,
-                    Cantidad = l.Cantidad
+                    Cantidad = l.Cantidad,
+                    Talla = l.Talla,
+                    Color = l.Color
                 })
                 .ToList()
         };
