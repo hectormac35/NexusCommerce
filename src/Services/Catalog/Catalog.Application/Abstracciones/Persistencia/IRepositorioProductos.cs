@@ -13,6 +13,11 @@ public interface IRepositorioProductos
         Guid? productoExcluidoId = null,
         CancellationToken cancellationToken = default);
 
+    Task<bool> ExisteSlugAsync(
+        string slug,
+        Guid? productoExcluidoId = null,
+        CancellationToken cancellationToken = default);
+
     Task AgregarAsync(
         Producto producto,
         CancellationToken cancellationToken = default);

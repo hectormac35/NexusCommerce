@@ -37,13 +37,31 @@ internal sealed class CrearProductoComandoHandler
             return ErroresProducto.NombreDuplicado;
         }
 
+        var slug = string.IsNullOrWhiteSpace(request.Slug)
+            ? GeneradorSlug.Generar(nombre)
+            : request.Slug.Trim();
+
+        var existeSlug = await _repositorio.ExisteSlugAsync(
+            slug,
+            null,
+            cancellationToken);
+
+        if (existeSlug)
+        {
+            return ErroresProducto.SlugDuplicado;
+        }
+
         var producto = new Producto(
             Guid.NewGuid(),
             nombre,
             request.Descripcion,
             request.Precio,
             request.Stock,
-            request.Categoria);
+            request.Categoria,
+            slug,
+            request.ImagenesUrl,
+            request.Tallas,
+            request.Colores);
 
         var evento = new ProductoCreadoEvento(
             Guid.NewGuid(),

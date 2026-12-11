@@ -128,6 +128,98 @@ public sealed class ProductoTests
         Assert.NotNull(producto.FechaActualizacionUtc);
     }
 
+    [Fact]
+    public void CrearProducto_SinSlug_DebeGenerarloDesdeElNombre()
+    {
+        var producto = CrearProducto();
+
+        Assert.Equal("teclado-mecanico", producto.Slug);
+        Assert.Empty(producto.ImagenesUrl);
+        Assert.Empty(producto.Tallas);
+        Assert.Empty(producto.Colores);
+    }
+
+    [Fact]
+    public void CrearProducto_ConSlugInvalido_DebeLanzarExcepcionDominio()
+    {
+        Assert.Throws<ExcepcionDominio>(() =>
+            new Producto(
+                Guid.NewGuid(),
+                "Chaqueta Aneto",
+                "Chaqueta impermeable.",
+                389m,
+                5,
+                "Chaquetas",
+                slug: "Chaqueta Aneto"));
+    }
+
+    [Fact]
+    public void CrearProducto_ConDatosDeTienda_DebeNormalizarlos()
+    {
+        var producto = new Producto(
+            Guid.NewGuid(),
+            "Chaqueta Aneto",
+            "Chaqueta impermeable.",
+            389m,
+            5,
+            "Chaquetas",
+            "chaqueta-aneto",
+            ["/imagenes/productos/chaqueta-aneto-1.jpg", "https://cdn.ejemplo.com/foto.jpg", " "],
+            [" m", "M", "l"],
+            ["Grafito", "grafito", " Naranja señal "]);
+
+        Assert.Equal("chaqueta-aneto", producto.Slug);
+        Assert.Equal(2, producto.ImagenesUrl.Count);
+        Assert.Equal(new[] { "M", "L" }, producto.Tallas);
+        Assert.Equal(new[] { "Grafito", "Naranja señal" }, producto.Colores);
+    }
+
+    [Theory]
+    [InlineData("imagenes/foto.jpg")]
+    [InlineData("//otro-dominio.com/foto.jpg")]
+    [InlineData("ftp://servidor/foto.jpg")]
+    public void CambiarImagenes_ConRutaInvalida_DebeLanzarExcepcionDominio(
+        string ruta)
+    {
+        var producto = CrearProducto();
+
+        Assert.Throws<ExcepcionDominio>(() =>
+            producto.CambiarImagenes([ruta]));
+    }
+
+    [Fact]
+    public void CambiarImagenes_ConMasDeDiez_DebeLanzarExcepcionDominio()
+    {
+        var producto = CrearProducto();
+
+        var imagenes = Enumerable.Range(1, 11)
+            .Select(numero => $"/imagenes/{numero}.jpg");
+
+        Assert.Throws<ExcepcionDominio>(() =>
+            producto.CambiarImagenes(imagenes));
+    }
+
+    [Fact]
+    public void CambiarSlug_ConSlugValido_DebeActualizarFecha()
+    {
+        var producto = CrearProducto();
+
+        producto.CambiarSlug("teclado-compacto");
+
+        Assert.Equal("teclado-compacto", producto.Slug);
+        Assert.NotNull(producto.FechaActualizacionUtc);
+    }
+
+    [Fact]
+    public void AsignarSlugSiFalta_ConSlugYaAsignado_NoDebeCambiarlo()
+    {
+        var producto = CrearProducto();
+
+        producto.AsignarSlugSiFalta("otro-slug");
+
+        Assert.Equal("teclado-mecanico", producto.Slug);
+    }
+
     private static Producto CrearProducto()
     {
         return new Producto(

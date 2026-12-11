@@ -34,6 +34,11 @@ namespace Catalog.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("character varying(100)")
                         .HasColumnName("categoria");
 
+                    b.PrimitiveCollection<string[]>("Colores")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("colores");
+
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -52,6 +57,11 @@ namespace Catalog.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_creacion_utc");
 
+                    b.PrimitiveCollection<string[]>("ImagenesUrl")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("imagenes_url");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -63,9 +73,20 @@ namespace Catalog.Infrastructure.Persistencia.Migraciones
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("precio");
 
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("slug");
+
                     b.Property<int>("Stock")
                         .HasColumnType("integer")
                         .HasColumnName("stock");
+
+                    b.PrimitiveCollection<string[]>("Tallas")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tallas");
 
                     b.HasKey("Id");
 
@@ -74,6 +95,10 @@ namespace Catalog.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("EstaActivo");
 
                     b.HasIndex("Nombre");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasFilter("slug <> ''");
 
                     b.ToTable("productos", (string)null);
                 });

@@ -149,6 +149,56 @@ public sealed class CrearProductoComandoHandlerTests
                 Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Handle_SinSlug_DebeGenerarloDesdeElNombre()
+    {
+        var comando = CrearComandoValido();
+
+        var resultado = await _handler.Handle(
+            comando,
+            CancellationToken.None);
+
+        Assert.True(resultado.EsExitoso);
+
+        await _repositorio.Received(1)
+            .AgregarAsync(
+                Arg.Is<Producto>(producto =>
+                    producto != null &&
+                    producto.Slug == "webcam-profesional"),
+                Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ConSlugDuplicado_DebeDevolverConflicto()
+    {
+        var comando = CrearComandoValido() with
+        {
+            Slug = "webcam-pro"
+        };
+
+        _repositorio
+            .ExisteSlugAsync(
+                "webcam-pro",
+                null,
+                Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var resultado = await _handler.Handle(
+            comando,
+            CancellationToken.None);
+
+        Assert.True(resultado.EsFallo);
+
+        Assert.Equal(
+            ErroresProducto.SlugDuplicado,
+            resultado.Error);
+
+        await _repositorio.DidNotReceive()
+            .AgregarAsync(
+                Arg.Any<Producto>(),
+                Arg.Any<CancellationToken>());
+    }
+
     private static CrearProductoComando CrearComandoValido()
     {
         return new CrearProductoComando(

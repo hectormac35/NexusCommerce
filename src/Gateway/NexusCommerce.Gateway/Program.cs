@@ -27,12 +27,13 @@ builder.Services.AddScoped<
     IJaegerMonitoringService,
     JaegerMonitoringService>();
 
-// Orígenes del panel: se pueden ampliar con Cors__OrigenesPermitidos__0, __1…
+// Orígenes del panel (Vite) y de la tienda Moncayo Outdoor (Next.js, puerto 3000):
+// se pueden cambiar con Cors__OrigenesPermitidos__0, __1…
 string[] origenesPermitidos =
     builder.Configuration
         .GetSection("Cors:OrigenesPermitidos")
         .Get<string[]>()
-    ?? ["http://localhost:5173", "http://localhost:5174", "http://localhost:4173"];
+    ?? ["http://localhost:5173", "http://localhost:5174", "http://localhost:4173", "http://localhost:3000"];
 
 builder.Services.AddCors(opciones =>
 {

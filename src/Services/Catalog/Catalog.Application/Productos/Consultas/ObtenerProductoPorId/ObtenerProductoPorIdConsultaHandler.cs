@@ -22,19 +22,6 @@ internal sealed class ObtenerProductoPorIdConsultaHandler
             request.Id,
             cancellationToken);
 
-        if (producto is null)
-        {
-            return null;
-        }
-
-        return new ProductoDto(
-            producto.Id,
-            producto.Nombre,
-            producto.Descripcion,
-            producto.Precio,
-            producto.Stock,
-            producto.Categoria,
-            producto.EstaActivo,
-            producto.TieneStock);
+        return producto?.ADto();
     }
 }

@@ -24,6 +24,8 @@ internal sealed class CatalogoApiFactory(
     {
         builder.UseEnvironment("IntegrationTests");
 
+        builder.UseSetting("ConnectionStrings:Catalogo", cadenaConexion);
+
         builder.ConfigureAppConfiguration(
             (_, configuracion) =>
             {

@@ -4,7 +4,11 @@ using Catalog.Application.Productos;
 using Catalog.Application.Productos.Comandos.CrearProducto;
 using Catalog.Application.Productos.Comandos.DesactivarProducto;
 using Catalog.Application.Productos.Comandos.ActualizarProducto;
+using Catalog.Application.Common.Paginacion;
+using Catalog.Application.Productos.Consultas.BuscarProductos;
+using Catalog.Application.Productos.Consultas.ObtenerFiltrosCatalogo;
 using Catalog.Application.Productos.Consultas.ObtenerProductoPorId;
+using Catalog.Application.Productos.Consultas.ObtenerProductoPorSlug;
 using Catalog.Application.Productos.Consultas.ObtenerProductos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -52,6 +56,73 @@ public sealed class ProductosController : ControllerBase
             : Ok(producto);
     }
 
+    /// <summary>
+    /// Búsqueda paginada para la tienda. Todos los parámetros son opcionales.
+    /// Ejemplo: /api/catalogo/productos/buscar?categoria=Chaquetas&amp;talla=M&amp;orden=precio-asc&amp;pagina=1
+    /// </summary>
+    [HttpGet("buscar")]
+    [ProducesResponseType<PaginaResultado<ProductoDto>>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PaginaResultado<ProductoDto>>> Buscar(
+        [FromQuery(Name = "q")] string? texto,
+        [FromQuery] string? categoria,
+        [FromQuery] string? talla,
+        [FromQuery] string? color,
+        [FromQuery] decimal? precioMin,
+        [FromQuery] decimal? precioMax,
+        [FromQuery] bool conStock = false,
+        [FromQuery] string? orden = null,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanoPagina = BuscarProductosConsulta.TamanoPaginaPorDefecto,
+        CancellationToken cancellationToken = default)
+    {
+        var resultado = await _sender.Send(
+            new BuscarProductosConsulta(
+                texto,
+                categoria,
+                talla,
+                color,
+                precioMin,
+                precioMax,
+                conStock,
+                orden,
+                pagina,
+                tamanoPagina),
+            cancellationToken);
+
+        return Ok(resultado);
+    }
+
+    [HttpGet("slug/{slug}")]
+    [ProducesResponseType<ProductoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductoDto>> ObtenerPorSlug(
+        string slug,
+        CancellationToken cancellationToken)
+    {
+        var producto = await _sender.Send(
+            new ObtenerProductoPorSlugConsulta(slug),
+            cancellationToken);
+
+        return producto is null
+            ? NotFound()
+            : Ok(producto);
+    }
+
+    /// <summary>Categorías, tallas, colores y rango de precios para los filtros de la tienda.</summary>
+    [HttpGet("~/api/catalogo/filtros")]
+    [ProducesResponseType<FiltrosCatalogoDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<FiltrosCatalogoDto>> ObtenerFiltros(
+        CancellationToken cancellationToken)
+    {
+        var filtros = await _sender.Send(
+            new ObtenerFiltrosCatalogoConsulta(),
+            cancellationToken);
+
+        return Ok(filtros);
+    }
+
     [Authorize(Roles = "Administrador")]
     [HttpPost]
     [ProducesResponseType<CrearProductoRespuesta>(
@@ -67,7 +138,11 @@ public sealed class ProductosController : ControllerBase
             solicitud.Descripcion,
             solicitud.Precio,
             solicitud.Stock,
-            solicitud.Categoria);
+            solicitud.Categoria,
+            solicitud.Slug,
+            solicitud.ImagenesUrl,
+            solicitud.Tallas,
+            solicitud.Colores);
 
         var resultado = await _sender.Send(
             comando,
@@ -120,7 +195,11 @@ public sealed class ProductosController : ControllerBase
             solicitud.Nombre,
             solicitud.Descripcion,
             solicitud.Precio,
-            solicitud.Categoria);
+            solicitud.Categoria,
+            solicitud.Slug,
+            solicitud.ImagenesUrl,
+            solicitud.Tallas,
+            solicitud.Colores);
 
         var resultado = await _sender.Send(
             comando,

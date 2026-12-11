@@ -41,6 +41,24 @@ internal sealed class ProductoConfiguracion
             .HasMaxLength(100)
             .IsRequired();
 
+        builder.Property(producto => producto.Slug)
+            .HasColumnName("slug")
+            .HasMaxLength(160)
+            .IsRequired();
+
+        // En PostgreSQL se guardan como arrays nativos (text[]).
+        builder.PrimitiveCollection(producto => producto.ImagenesUrl)
+            .HasColumnName("imagenes_url")
+            .IsRequired();
+
+        builder.PrimitiveCollection(producto => producto.Tallas)
+            .HasColumnName("tallas")
+            .IsRequired();
+
+        builder.PrimitiveCollection(producto => producto.Colores)
+            .HasColumnName("colores")
+            .IsRequired();
+
         builder.Property(producto => producto.EstaActivo)
             .HasColumnName("esta_activo")
             .IsRequired();
@@ -57,6 +75,12 @@ internal sealed class ProductoConfiguracion
         builder.HasIndex(producto => producto.Nombre);
 
         builder.HasIndex(producto => producto.Categoria);
+
+        // Único solo entre los que ya tienen slug: los productos anteriores a esta
+        // migración llegan con slug vacío y el inicializador se lo asigna al arrancar.
+        builder.HasIndex(producto => producto.Slug)
+            .IsUnique()
+            .HasFilter("slug <> ''");
 
         builder.HasIndex(producto => producto.EstaActivo);
     }
