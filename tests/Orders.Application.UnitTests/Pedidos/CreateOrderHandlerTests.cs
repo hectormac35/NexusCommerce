@@ -130,4 +130,75 @@ public sealed class CreateOrderHandlerTests
         Assert.True(resultado.Failure);
         Assert.Contains("catálogo no está disponible", resultado.Error);
     }
+
+    [Fact]
+    public async Task Handle_GuardaCadaTallaYColorEnSuPropiaLinea()
+    {
+        var producto = EnCatalogo(precio: 189m, stock: 5, nombre: "Chaqueta Aneto");
+
+        var resultado = await _handler.Handle(
+            new CreateOrderCommand(
+                ClienteId,
+                [new(producto.Id, 1, "M", "Rojo"), new(producto.Id, 2, "L", "Rojo"), new(producto.Id, 1, "M ", "Rojo")]),
+            CancellationToken.None);
+
+        Assert.True(resultado.Success);
+        var lineas = PedidoGuardado()!.Lineas;
+        Assert.Equal(2, lineas.Count);
+        Assert.Equal(2, Assert.Single(lineas, linea => linea.Talla == "M").Cantidad);
+        Assert.Equal(2, Assert.Single(lineas, linea => linea.Talla == "L").Cantidad);
+        Assert.Equal(756m, resultado.Value!.Total);
+        await _catalogo.Received(1).ObtenerAsync(producto.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CompruebaElStockConLaSumaDeTodasLasTallas()
+    {
+        var producto = EnCatalogo(stock: 3);
+
+        var resultado = await _handler.Handle(
+            new CreateOrderCommand(ClienteId, [new(producto.Id, 2, "M"), new(producto.Id, 2, "L")]),
+            CancellationToken.None);
+
+        Assert.True(resultado.Failure);
+        Assert.Contains("stock", resultado.Error);
+        await _unitOfWork.DidNotReceive().GuardarCambiosAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_GuardaLaDireccionDeEnvio()
+    {
+        var producto = EnCatalogo();
+        var direccion = new DireccionEnvioRequest(
+            "Héctor",
+            "Macarrilla",
+            "Calle Mayor 1",
+            "50001",
+            "Zaragoza",
+            "Zaragoza",
+            "600000000");
+
+        var resultado = await _handler.Handle(
+            new CreateOrderCommand(ClienteId, [new(producto.Id, 1)], direccion),
+            CancellationToken.None);
+
+        Assert.True(resultado.Success);
+        DireccionEnvio? guardada = PedidoGuardado()!.DireccionEnvio;
+        Assert.NotNull(guardada);
+        Assert.Equal("Calle Mayor 1", guardada.Direccion);
+        Assert.Equal("Zaragoza", guardada.Ciudad);
+    }
+
+    [Fact]
+    public async Task Handle_SinDireccion_SigueFuncionando()
+    {
+        var producto = EnCatalogo();
+
+        var resultado = await _handler.Handle(
+            new CreateOrderCommand(ClienteId, [new(producto.Id, 1)]),
+            CancellationToken.None);
+
+        Assert.True(resultado.Success);
+        Assert.Null(PedidoGuardado()!.DireccionEnvio);
+    }
 }

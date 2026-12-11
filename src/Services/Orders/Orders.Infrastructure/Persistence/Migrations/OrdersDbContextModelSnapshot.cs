@@ -32,6 +32,11 @@ namespace Orders.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("cantidad");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("color");
+
                     b.Property<string>("NombreProducto")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -50,6 +55,11 @@ namespace Orders.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ProductoId")
                         .HasColumnType("uuid")
                         .HasColumnName("producto_id");
+
+                    b.Property<string>("Talla")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("talla");
 
                     b.HasKey("Id");
 
@@ -110,6 +120,64 @@ namespace Orders.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Orders.Domain.Pedidos.Pedido", b =>
                 {
+                    b.OwnsOne("Orders.Domain.Pedidos.DireccionEnvio", "DireccionEnvio", b1 =>
+                        {
+                            b1.Property<Guid>("PedidoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("pedido_id");
+
+                            b1.Property<string>("Apellidos")
+                                .IsRequired()
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("apellidos");
+
+                            b1.Property<string>("Ciudad")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("ciudad");
+
+                            b1.Property<string>("CodigoPostal")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)")
+                                .HasColumnName("codigo_postal");
+
+                            b1.Property<string>("Direccion")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("direccion");
+
+                            b1.Property<string>("Nombre")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("nombre");
+
+                            b1.Property<string>("Provincia")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("provincia");
+
+                            b1.Property<string>("Telefono")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("telefono");
+
+                            b1.HasKey("PedidoId");
+
+                            b1.ToTable("direcciones_envio", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PedidoId");
+                        });
+
+                    b.Navigation("DireccionEnvio");
+
                     b.Navigation("Lineas");
                 });
 #pragma warning restore 612, 618

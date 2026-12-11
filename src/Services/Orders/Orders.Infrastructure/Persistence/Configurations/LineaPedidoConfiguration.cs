@@ -39,6 +39,14 @@ internal sealed class LineaPedidoConfiguration
             .HasColumnName("cantidad")
             .IsRequired();
 
+        builder.Property(linea => linea.Talla)
+            .HasColumnName("talla")
+            .HasMaxLength(LineaPedido.MaximoTalla);
+
+        builder.Property(linea => linea.Color)
+            .HasColumnName("color")
+            .HasMaxLength(LineaPedido.MaximoColor);
+
         builder.Ignore(linea => linea.Subtotal);
 
         builder.HasIndex(linea => linea.PedidoId);

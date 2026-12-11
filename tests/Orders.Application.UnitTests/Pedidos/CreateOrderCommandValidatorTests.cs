@@ -43,4 +43,62 @@ public sealed class CreateOrderCommandValidatorTests
 
         Assert.False(_validador.Validate(new CreateOrderCommand(Guid.NewGuid(), lineas)).IsValid);
     }
+
+    [Fact]
+    public void Valida_PedidoConTallaColorYDireccion()
+    {
+        var comando = new CreateOrderCommand(
+            Guid.NewGuid(),
+            [new(Guid.NewGuid(), 1, "M", "Rojo")],
+            DireccionValida());
+
+        Assert.True(_validador.Validate(comando).IsValid);
+    }
+
+    [Fact]
+    public void Rechaza_TallaDemasiadoLarga()
+    {
+        var comando = new CreateOrderCommand(
+            Guid.NewGuid(),
+            [new(Guid.NewGuid(), 1, new string('X', 21))]);
+
+        Assert.False(_validador.Validate(comando).IsValid);
+    }
+
+    [Theory]
+    [InlineData("50A01", "600000000")]
+    [InlineData("50001", "600-abc")]
+    [InlineData("", "600000000")]
+    public void Rechaza_DireccionConFormatoIncorrecto(string codigoPostal, string telefono)
+    {
+        var comando = new CreateOrderCommand(
+            Guid.NewGuid(),
+            [new(Guid.NewGuid(), 1)],
+            DireccionValida() with { CodigoPostal = codigoPostal, Telefono = telefono });
+
+        Assert.False(_validador.Validate(comando).IsValid);
+    }
+
+    [Fact]
+    public void Rechaza_DireccionSinNombre()
+    {
+        var comando = new CreateOrderCommand(
+            Guid.NewGuid(),
+            [new(Guid.NewGuid(), 1)],
+            DireccionValida() with { Nombre = " " });
+
+        Assert.False(_validador.Validate(comando).IsValid);
+    }
+
+    private static DireccionEnvioRequest DireccionValida()
+    {
+        return new DireccionEnvioRequest(
+            "Héctor",
+            "Macarrilla",
+            "Calle Mayor 1",
+            "50001",
+            "Zaragoza",
+            "Zaragoza",
+            "+34600000000");
+    }
 }
