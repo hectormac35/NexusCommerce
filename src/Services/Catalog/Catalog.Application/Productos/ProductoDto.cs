@@ -8,4 +8,8 @@ public sealed record ProductoDto(
     int Stock,
     string Categoria,
     bool EstaActivo,
-    bool TieneStock);
+    bool TieneStock,
+    string Slug,
+    IReadOnlyList<string> ImagenesUrl,
+    IReadOnlyList<string> Tallas,
+    IReadOnlyList<string> Colores);

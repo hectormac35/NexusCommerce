@@ -42,11 +42,47 @@ internal sealed class ActualizarProductoComandoHandler
                 ErroresProducto.NombreDuplicado);
         }
 
+        if (request.Slug is not null)
+        {
+            var slug = request.Slug.Trim();
+
+            if (slug != producto.Slug)
+            {
+                var existeSlug = await _repositorio.ExisteSlugAsync(
+                    slug,
+                    request.Id,
+                    cancellationToken);
+
+                if (existeSlug)
+                {
+                    return Resultado.Fallo(
+                        ErroresProducto.SlugDuplicado);
+                }
+
+                producto.CambiarSlug(slug);
+            }
+        }
+
         producto.ActualizarInformacion(
             nombre,
             request.Descripcion,
             request.Precio,
             request.Categoria);
+
+        if (request.ImagenesUrl is not null)
+        {
+            producto.CambiarImagenes(request.ImagenesUrl);
+        }
+
+        if (request.Tallas is not null)
+        {
+            producto.CambiarTallas(request.Tallas);
+        }
+
+        if (request.Colores is not null)
+        {
+            producto.CambiarColores(request.Colores);
+        }
 
         await _repositorio.GuardarCambiosAsync(
             cancellationToken);

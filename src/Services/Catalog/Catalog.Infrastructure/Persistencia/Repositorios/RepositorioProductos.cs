@@ -35,6 +35,19 @@ internal sealed class RepositorioProductos : IRepositorioProductos
             cancellationToken);
     }
 
+    public Task<bool> ExisteSlugAsync(
+        string slug,
+        Guid? productoExcluidoId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _contexto.Productos.AnyAsync(
+            producto =>
+                producto.Slug == slug &&
+                (!productoExcluidoId.HasValue ||
+                 producto.Id != productoExcluidoId.Value),
+            cancellationToken);
+    }
+
     public async Task AgregarAsync(
         Producto producto,
         CancellationToken cancellationToken = default)

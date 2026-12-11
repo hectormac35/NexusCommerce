@@ -24,15 +24,7 @@ internal sealed class ObtenerProductosConsultaHandler
             cancellationToken);
 
         return productos
-            .Select(producto => new ProductoDto(
-                producto.Id,
-                producto.Nombre,
-                producto.Descripcion,
-                producto.Precio,
-                producto.Stock,
-                producto.Categoria,
-                producto.EstaActivo,
-                producto.TieneStock))
+            .Select(producto => producto.ADto())
             .ToArray();
     }
 }

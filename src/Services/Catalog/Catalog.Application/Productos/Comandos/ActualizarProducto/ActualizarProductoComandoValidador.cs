@@ -32,5 +32,12 @@ public sealed class ActualizarProductoComandoValidador
             .WithMessage("La categoría del producto es obligatoria.")
             .MaximumLength(100)
             .WithMessage("La categoría no puede superar los 100 caracteres.");
+
+        ReglasDatosTienda.AgregarReglas(
+            this,
+            comando => comando.Slug,
+            comando => comando.ImagenesUrl,
+            comando => comando.Tallas,
+            comando => comando.Colores);
     }
 }

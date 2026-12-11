@@ -7,6 +7,12 @@ public sealed class Producto
     private const int LongitudMaximaNombre = 150;
     private const int LongitudMaximaDescripcion = 1_000;
     private const int LongitudMaximaCategoria = 100;
+    private const int MaximoImagenes = 10;
+    private const int LongitudMaximaUrlImagen = 500;
+    private const int MaximoTallas = 20;
+    private const int LongitudMaximaTalla = 20;
+    private const int MaximoColores = 20;
+    private const int LongitudMaximaColor = 40;
 
     private Producto()
     {
@@ -18,7 +24,11 @@ public sealed class Producto
         string descripcion,
         decimal precio,
         int stock,
-        string categoria)
+        string categoria,
+        string? slug = null,
+        IEnumerable<string>? imagenesUrl = null,
+        IEnumerable<string>? tallas = null,
+        IEnumerable<string>? colores = null)
     {
         if (id == Guid.Empty)
         {
@@ -32,6 +42,14 @@ public sealed class Producto
         CambiarPrecio(precio);
         CambiarCategoria(categoria);
         EstablecerStock(stock);
+
+        Slug = string.IsNullOrWhiteSpace(slug)
+            ? GeneradorSlug.Generar(Nombre)
+            : ValidarSlug(slug);
+
+        ImagenesUrl = NormalizarImagenes(imagenesUrl);
+        Tallas = NormalizarTallas(tallas);
+        Colores = NormalizarColores(colores);
 
         EstaActivo = true;
         FechaCreacionUtc = DateTime.UtcNow;
@@ -48,6 +66,19 @@ public sealed class Producto
     public int Stock { get; private set; }
 
     public string Categoria { get; private set; } = string.Empty;
+
+    /// <summary>Identificador legible para la URL de la ficha de producto.</summary>
+    public string Slug { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Rutas de las fotos, absolutas (https://…) o relativas a la web (/imagenes/…).
+    /// La primera es la principal.
+    /// </summary>
+    public IReadOnlyList<string> ImagenesUrl { get; private set; } = [];
+
+    public IReadOnlyList<string> Tallas { get; private set; } = [];
+
+    public IReadOnlyList<string> Colores { get; private set; } = [];
 
     public bool EstaActivo { get; private set; }
 
@@ -67,6 +98,41 @@ public sealed class Producto
         CambiarDescripcion(descripcion);
         CambiarPrecio(precio);
         CambiarCategoria(categoria);
+        MarcarComoActualizado();
+    }
+
+    public void CambiarSlug(string slug)
+    {
+        Slug = ValidarSlug(slug);
+        MarcarComoActualizado();
+    }
+
+    /// <summary>
+    /// Para productos guardados antes de que existiera el slug.
+    /// </summary>
+    public void AsignarSlugSiFalta(string slug)
+    {
+        if (string.IsNullOrEmpty(Slug))
+        {
+            Slug = ValidarSlug(slug);
+        }
+    }
+
+    public void CambiarImagenes(IEnumerable<string> imagenesUrl)
+    {
+        ImagenesUrl = NormalizarImagenes(imagenesUrl);
+        MarcarComoActualizado();
+    }
+
+    public void CambiarTallas(IEnumerable<string> tallas)
+    {
+        Tallas = NormalizarTallas(tallas);
+        MarcarComoActualizado();
+    }
+
+    public void CambiarColores(IEnumerable<string> colores)
+    {
+        Colores = NormalizarColores(colores);
         MarcarComoActualizado();
     }
 
@@ -188,6 +254,118 @@ public sealed class Producto
         }
 
         Categoria = categoria;
+    }
+
+    private static string ValidarSlug(string slug)
+    {
+        slug = slug?.Trim() ?? string.Empty;
+
+        if (!GeneradorSlug.EsValido(slug))
+        {
+            throw new ExcepcionDominio(
+                "El slug solo puede contener minúsculas sin tildes, números y guiones " +
+                $"(por ejemplo, chaqueta-aneto) y no puede superar los {GeneradorSlug.LongitudMaxima} caracteres.");
+        }
+
+        return slug;
+    }
+
+    private static string[] NormalizarImagenes(IEnumerable<string>? imagenesUrl)
+    {
+        var imagenes = NormalizarLista(imagenesUrl, ignorarMayusculas: false);
+
+        if (imagenes.Length > MaximoImagenes)
+        {
+            throw new ExcepcionDominio(
+                $"Un producto no puede tener más de {MaximoImagenes} imágenes.");
+        }
+
+        foreach (var imagen in imagenes)
+        {
+            if (imagen.Length > LongitudMaximaUrlImagen)
+            {
+                throw new ExcepcionDominio(
+                    $"La ruta de una imagen no puede superar los {LongitudMaximaUrlImagen} caracteres.");
+            }
+
+            if (!EsRutaImagenValida(imagen))
+            {
+                throw new ExcepcionDominio(
+                    $"La imagen '{imagen}' debe ser una URL http(s) o una ruta que empiece por '/'.");
+            }
+        }
+
+        return imagenes;
+    }
+
+    private static string[] NormalizarTallas(IEnumerable<string>? tallas)
+    {
+        // Las tallas se guardan en mayúsculas (s → S) para que los filtros coincidan.
+        var normalizadas = NormalizarLista(
+            tallas?.Select(talla => talla?.Trim().ToUpperInvariant() ?? string.Empty),
+            ignorarMayusculas: false);
+
+        ValidarLista(normalizadas, MaximoTallas, LongitudMaximaTalla, "tallas", "talla");
+
+        return normalizadas;
+    }
+
+    private static string[] NormalizarColores(IEnumerable<string>? colores)
+    {
+        var normalizados = NormalizarLista(colores, ignorarMayusculas: true);
+
+        ValidarLista(normalizados, MaximoColores, LongitudMaximaColor, "colores", "color");
+
+        return normalizados;
+    }
+
+    private static string[] NormalizarLista(
+        IEnumerable<string>? valores,
+        bool ignorarMayusculas)
+    {
+        if (valores is null)
+        {
+            return [];
+        }
+
+        return valores
+            .Where(valor => !string.IsNullOrWhiteSpace(valor))
+            .Select(valor => valor.Trim())
+            .Distinct(ignorarMayusculas
+                ? StringComparer.OrdinalIgnoreCase
+                : StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static void ValidarLista(
+        string[] valores,
+        int maximoElementos,
+        int longitudMaxima,
+        string nombrePlural,
+        string nombreSingular)
+    {
+        if (valores.Length > maximoElementos)
+        {
+            throw new ExcepcionDominio(
+                $"Un producto no puede tener más de {maximoElementos} {nombrePlural}.");
+        }
+
+        if (valores.Any(valor => valor.Length > longitudMaxima))
+        {
+            throw new ExcepcionDominio(
+                $"Cada {nombreSingular} puede tener como máximo {longitudMaxima} caracteres.");
+        }
+    }
+
+    private static bool EsRutaImagenValida(string ruta)
+    {
+        if (ruta.StartsWith('/') && !ruta.StartsWith("//", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(ruta, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
     }
 
     private static void ValidarCantidadPositiva(int cantidad)

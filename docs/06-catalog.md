@@ -236,3 +236,32 @@ El módulo Catálogo se considerará finalizado cuando:
 - Sea completamente responsive.
 - Utilice componentes reutilizables.
 - Cumpla las normas definidas en el Design System.
+
+---
+
+# API pública para la tienda (Moncayo Outdoor)
+
+Endpoints sin autenticación que usa la tienda online. Solo devuelven productos activos.
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/api/catalogo/productos/buscar` | Listado paginado con búsqueda, filtros y orden |
+| GET | `/api/catalogo/productos/slug/{slug}` | Ficha de producto por su URL legible |
+| GET | `/api/catalogo/filtros` | Categorías (con número de productos), tallas, colores y rango de precios |
+
+Parámetros de `buscar` (todos opcionales):
+
+| Parámetro | Ejemplo | Descripción |
+|---|---|---|
+| `q` | `aneto` | Texto en nombre, descripción o categoría (sin distinguir mayúsculas) |
+| `categoria` | `Chaquetas` | Categoría exacta (sin distinguir mayúsculas) |
+| `talla` | `M` | Productos que tienen esa talla |
+| `color` | `Grafito` | Productos que tienen ese color |
+| `precioMin` / `precioMax` | `100` / `300` | Rango de precio |
+| `conStock` | `true` | Solo productos con stock |
+| `orden` | `precio-asc` | `nombre` (por defecto), `precio-asc`, `precio-desc` o `novedades` |
+| `pagina` / `tamanoPagina` | `1` / `12` | Paginación (tamaño de 1 a 48, 12 por defecto) |
+
+Respuesta: `{ elementos, pagina, tamanoPagina, totalElementos, totalPaginas }`.
+
+Cada producto incluye además `slug`, `imagenesUrl` (la primera es la principal; rutas absolutas `https://…` o relativas a la web de la tienda, como `/imagenes/productos/…`), `tallas` y `colores`. Al crear o editar un producto estos campos son opcionales: sin slug se genera a partir del nombre, y al editar, los que lleguen a `null` no se modifican.

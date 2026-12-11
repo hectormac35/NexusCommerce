@@ -15,6 +15,10 @@ public static class ErroresProducto
         "Productos.NombreDuplicado",
         "Ya existe un producto con el mismo nombre.");
 
+    public static readonly Error SlugDuplicado = Error.Conflicto(
+        "Productos.SlugDuplicado",
+        "Ya existe un producto con el mismo slug.");
+
     public static readonly Error PrecioInvalido = Error.Validacion(
         "Productos.PrecioInvalido",
         "El precio del producto debe ser mayor que cero.");
