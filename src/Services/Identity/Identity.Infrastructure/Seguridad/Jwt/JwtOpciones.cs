@@ -10,7 +10,9 @@ internal sealed class JwtOpciones
 
     public string Clave { get; init; } = string.Empty;
 
-    public int DuracionAccessTokenMinutos { get; init; }
+    // Valores por defecto para que un entorno sin configurar (p. ej. producción) no emita
+    // tokens que caducan en el mismo segundo en que se crean.
+    public int DuracionAccessTokenMinutos { get; init; } = 15;
 
-    public int DuracionRefreshTokenDias { get; init; }
+    public int DuracionRefreshTokenDias { get; init; } = 7;
 }

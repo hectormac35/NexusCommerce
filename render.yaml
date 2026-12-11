@@ -21,6 +21,11 @@ envVarGroups:
         value: NexusCommerce.Identity
       - key: Jwt__Audiencia
         value: NexusCommerce.Clientes
+      # Duración de los tokens: el de acceso 15 minutos y el de refresco 7 días.
+      - key: Jwt__DuracionAccessTokenMinutos
+        value: "15"
+      - key: Jwt__DuracionRefreshTokenDias
+        value: "7"
       # Clave de firma de los JWT, generada por Render y compartida por todos los servicios.
       - key: Jwt__Clave
         generateValue: true
