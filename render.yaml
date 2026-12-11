@@ -1,0 +1,96 @@
+# Despliegue de NexusCommerce en Render (plan gratuito) con PostgreSQL en Neon.
+# Guía paso a paso: docs/10-despliegue-render.md
+#
+# - 4 servicios web Docker: gateway, catálogo, identidad y pedidos.
+# - En el plan gratuito los servicios no reciben tráfico por la red privada de Render,
+#   así que se llaman entre ellos por su dirección pública https.
+# - El worker de notificaciones (RabbitMQ) no se despliega aquí: Render no tiene
+#   workers gratuitos y la API funciona sin él (el outbox del catálogo está apagado).
+# - Los servicios gratuitos se duermen tras 15 minutos sin tráfico y tardan
+#   alrededor de un minuto en despertar.
+
+envVarGroups:
+  - name: nexuscommerce-comun
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Render envía el tráfico al puerto 10000.
+      - key: ASPNETCORE_HTTP_PORTS
+        value: "10000"
+      - key: Jwt__Emisor
+        value: NexusCommerce.Identity
+      - key: Jwt__Audiencia
+        value: NexusCommerce.Clientes
+      # Clave de firma de los JWT, generada por Render y compartida por todos los servicios.
+      - key: Jwt__Clave
+        generateValue: true
+
+services:
+  - type: web
+    name: nexus-hm35-gateway
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: .
+    dockerfilePath: ./src/Gateway/NexusCommerce.Gateway/Dockerfile
+    healthCheckPath: /health/live
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: nexuscommerce-comun
+      - key: ReverseProxy__Clusters__cluster-catalogo__Destinations__catalogo-api__Address
+        value: https://nexus-hm35-catalogo.onrender.com/
+      - key: ReverseProxy__Clusters__cluster-identidad__Destinations__identidad-api__Address
+        value: https://nexus-hm35-identidad.onrender.com/
+      - key: ReverseProxy__Clusters__cluster-pedidos__Destinations__pedidos-api__Address
+        value: https://nexus-hm35-pedidos.onrender.com/
+      - key: Cors__OrigenesPermitidos__0
+        value: https://moncayo-outdoor.vercel.app
+
+  - type: web
+    name: nexus-hm35-catalogo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: .
+    dockerfilePath: ./src/Services/Catalog/Catalog.Api/Dockerfile
+    healthCheckPath: /health/live
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: nexuscommerce-comun
+      # Cadena de conexión de Neon en formato Npgsql (ver la guía).
+      - key: ConnectionStrings__Catalogo
+        sync: false
+
+  - type: web
+    name: nexus-hm35-identidad
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: .
+    dockerfilePath: ./src/Services/Identity/Identity.Api/Dockerfile
+    healthCheckPath: /health/live
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: nexuscommerce-comun
+      - key: ConnectionStrings__Identidad
+        sync: false
+      - key: AdministradorInicial__Correo
+        sync: false
+      - key: AdministradorInicial__Contrasena
+        sync: false
+
+  - type: web
+    name: nexus-hm35-pedidos
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: .
+    dockerfilePath: ./src/Services/Orders/Orders.Api/Dockerfile
+    healthCheckPath: /health/live
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: nexuscommerce-comun
+      - key: ConnectionStrings__OrdersDatabase
+        sync: false
+      - key: Servicios__CatalogoUrl
+        value: https://nexus-hm35-catalogo.onrender.com/
