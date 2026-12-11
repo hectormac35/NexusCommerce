@@ -116,6 +116,10 @@ Crea el clúster si no existe, construye y carga las cinco imágenes y aplica `k
 
 ---
 
+## Desplegado en internet
+
+NexusCommerce es la API real de la tienda [Moncayo Outdoor](https://moncayo-outdoor.vercel.app): gateway, catálogo, identidad y pedidos en **Render** (Docker, definido como código en [`render.yaml`](render.yaml)) con PostgreSQL en **Neon**, todo en planes gratuitos. Guía completa: [docs/10-despliegue-render.md](docs/10-despliegue-render.md).
+
 ## Tests y CI
 
 | Proyecto | Qué cubre |
