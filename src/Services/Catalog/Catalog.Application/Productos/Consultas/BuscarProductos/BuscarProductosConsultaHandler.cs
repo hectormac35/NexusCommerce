@@ -28,6 +28,7 @@ internal sealed class BuscarProductosConsultaHandler
             Limpiar(request.Categoria),
             Limpiar(request.Talla)?.ToUpperInvariant(),
             Limpiar(request.Color),
+            Catalog.Domain.Productos.Generos.Normalizar(request.Genero),
             request.PrecioMinimo,
             request.PrecioMaximo,
             request.SoloConStock,

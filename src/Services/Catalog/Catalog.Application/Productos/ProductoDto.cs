@@ -12,4 +12,5 @@ public sealed record ProductoDto(
     string Slug,
     IReadOnlyList<string> ImagenesUrl,
     IReadOnlyList<string> Tallas,
-    IReadOnlyList<string> Colores);
+    IReadOnlyList<string> Colores,
+    string Genero);

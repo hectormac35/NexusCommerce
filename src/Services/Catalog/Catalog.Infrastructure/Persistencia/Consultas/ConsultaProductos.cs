@@ -91,6 +91,17 @@ internal sealed class ConsultaProductos : IConsultaProductos
                 producto.Colores.Contains(color));
         }
 
+        if (filtro.Genero is not null)
+        {
+            var genero = filtro.Genero;
+
+            // La sección de hombre o de mujer incluye también los productos Unisex.
+            consulta = genero == Generos.Unisex
+                ? consulta.Where(producto => producto.Genero == Generos.Unisex)
+                : consulta.Where(producto =>
+                    producto.Genero == genero || producto.Genero == Generos.Unisex);
+        }
+
         if (filtro.PrecioMinimo.HasValue)
         {
             var precioMinimo = filtro.PrecioMinimo.Value;
@@ -152,6 +163,7 @@ internal sealed class ConsultaProductos : IConsultaProductos
             .Where(producto => producto.EstaActivo)
             .Select(producto => new DatosFiltroProducto(
                 producto.Categoria,
+                producto.Genero,
                 producto.Precio,
                 producto.Tallas,
                 producto.Colores))

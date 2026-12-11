@@ -11,6 +11,11 @@ public sealed class BuscarProductosConsultaValidador
             .MaximumLength(BuscarProductosConsulta.LongitudMaximaTexto)
             .WithMessage($"El texto de búsqueda no puede superar los {BuscarProductosConsulta.LongitudMaximaTexto} caracteres.");
 
+        RuleFor(consulta => consulta.Genero)
+            .Must(genero => Catalog.Domain.Productos.Generos.Normalizar(genero) is not null)
+            .When(consulta => !string.IsNullOrWhiteSpace(consulta.Genero))
+            .WithMessage("El género debe ser 'Hombre', 'Mujer' o 'Unisex'.");
+
         RuleFor(consulta => consulta.Pagina)
             .GreaterThanOrEqualTo(1)
             .WithMessage("La página debe ser 1 o mayor.");

@@ -14,8 +14,15 @@ internal static class ReglasDatosTienda
         Func<T, string?> slug,
         Func<T, IReadOnlyList<string>?> imagenesUrl,
         Func<T, IReadOnlyList<string>?> tallas,
-        Func<T, IReadOnlyList<string>?> colores)
+        Func<T, IReadOnlyList<string>?> colores,
+        Func<T, string?> genero)
     {
+        validador.RuleFor(comando => genero(comando))
+            .Must(valor => Generos.Normalizar(valor) is not null)
+            .When(comando => genero(comando) is not null)
+            .OverridePropertyName("Genero")
+            .WithMessage($"El género debe ser {string.Join(", ", Generos.Todos)}.");
+
         validador.RuleFor(comando => slug(comando))
             .Must(GeneradorSlug.EsValido)
             .When(comando => slug(comando) is not null)

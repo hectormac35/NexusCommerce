@@ -7,12 +7,14 @@ namespace Catalog.Application.Productos.Consultas.BuscarProductos;
 /// <summary>
 /// Búsqueda de la tienda: texto, filtros, orden y paginación.
 /// Orden admitido: "nombre" (por defecto), "precio-asc", "precio-desc" o "novedades".
+/// Género: "Hombre" o "Mujer" incluyen también los productos Unisex.
 /// </summary>
 public sealed record BuscarProductosConsulta(
     string? Texto = null,
     string? Categoria = null,
     string? Talla = null,
     string? Color = null,
+    string? Genero = null,
     decimal? PrecioMinimo = null,
     decimal? PrecioMaximo = null,
     bool SoloConStock = false,

@@ -15,5 +15,6 @@ public sealed record CrearProductoComando(
     string? Slug = null,
     IReadOnlyList<string>? ImagenesUrl = null,
     IReadOnlyList<string>? Tallas = null,
-    IReadOnlyList<string>? Colores = null)
+    IReadOnlyList<string>? Colores = null,
+    string? Genero = null)
     : IRequest<Resultado<Guid>>;

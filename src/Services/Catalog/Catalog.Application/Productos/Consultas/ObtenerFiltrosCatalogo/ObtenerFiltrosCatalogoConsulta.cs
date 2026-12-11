@@ -11,6 +11,7 @@ public sealed record ObtenerFiltrosCatalogoConsulta
 
 public sealed record FiltrosCatalogoDto(
     IReadOnlyCollection<CategoriaFiltroDto> Categorias,
+    IReadOnlyCollection<CategoriaFiltroDto> Generos,
     IReadOnlyCollection<string> Tallas,
     IReadOnlyCollection<string> Colores,
     decimal? PrecioMinimo,

@@ -18,6 +18,7 @@ internal static class ProductoMapeo
             producto.Slug,
             producto.ImagenesUrl,
             producto.Tallas,
-            producto.Colores);
+            producto.Colores,
+            producto.Genero);
     }
 }

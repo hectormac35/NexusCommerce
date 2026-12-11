@@ -247,7 +247,7 @@ Endpoints sin autenticación que usa la tienda online. Solo devuelven productos 
 |---|---|---|
 | GET | `/api/catalogo/productos/buscar` | Listado paginado con búsqueda, filtros y orden |
 | GET | `/api/catalogo/productos/slug/{slug}` | Ficha de producto por su URL legible |
-| GET | `/api/catalogo/filtros` | Categorías (con número de productos), tallas, colores y rango de precios |
+| GET | `/api/catalogo/filtros` | Categorías y géneros (con número de productos), tallas, colores y rango de precios |
 
 Parámetros de `buscar` (todos opcionales):
 
@@ -257,6 +257,7 @@ Parámetros de `buscar` (todos opcionales):
 | `categoria` | `Chaquetas` | Categoría exacta (sin distinguir mayúsculas) |
 | `talla` | `M` | Productos que tienen esa talla |
 | `color` | `Grafito` | Productos que tienen ese color |
+| `genero` | `Mujer` | `Hombre` o `Mujer` (incluyen también lo `Unisex`), o `Unisex` |
 | `precioMin` / `precioMax` | `100` / `300` | Rango de precio |
 | `conStock` | `true` | Solo productos con stock |
 | `orden` | `precio-asc` | `nombre` (por defecto), `precio-asc`, `precio-desc` o `novedades` |
@@ -264,4 +265,4 @@ Parámetros de `buscar` (todos opcionales):
 
 Respuesta: `{ elementos, pagina, tamanoPagina, totalElementos, totalPaginas }`.
 
-Cada producto incluye además `slug`, `imagenesUrl` (la primera es la principal; rutas absolutas `https://…` o relativas a la web de la tienda, como `/imagenes/productos/…`), `tallas` y `colores`. Al crear o editar un producto estos campos son opcionales: sin slug se genera a partir del nombre, y al editar, los que lleguen a `null` no se modifican.
+Cada producto incluye además `slug`, `imagenesUrl` (la primera es la principal; rutas absolutas `https://…` o relativas a la web de la tienda, como `/imagenes/productos/…`), `tallas`, `colores` y `genero` (`Hombre`, `Mujer` o `Unisex`, por defecto `Unisex`). Al crear o editar un producto estos campos son opcionales: sin slug se genera a partir del nombre, y al editar, los que lleguen a `null` no se modifican.

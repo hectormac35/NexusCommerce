@@ -14,6 +14,7 @@ public sealed record FiltroBusquedaProductos(
     string? Categoria,
     string? Talla,
     string? Color,
+    string? Genero,
     decimal? PrecioMinimo,
     decimal? PrecioMaximo,
     bool SoloConStock,
@@ -24,6 +25,7 @@ public sealed record FiltroBusquedaProductos(
 /// <summary>Lo mínimo de cada producto activo para calcular los filtros de la tienda.</summary>
 public sealed record DatosFiltroProducto(
     string Categoria,
+    string Genero,
     decimal Precio,
     IReadOnlyList<string> Tallas,
     IReadOnlyList<string> Colores);
